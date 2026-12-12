@@ -1,66 +1,71 @@
-# مشروع شبكة الحرم الجامع   s — Cisco Packet Tracer
+# Campus Network Project (Cisco Packet Tracer)
 
-تصميم شبكة حرم جامعي كاملة على Cisco Packet Tracer: مبنيان متطابقان، وكل مبني فيه أربعة أقسام (الموارد البشرية / تقنية المعلومات / الحسابات / شئون الطلاب)، مع شبكة لاسلكية مركزية وخادم DHCP مركزي.
+A full 3-tier campus network built from scratch in Cisco Packet Tracer 9.0.1: redundant core and distribution layers, 7 VLANs, HSRP, OSPF, DHCP relay, inter-VLAN ACLs, NAT, and a wireless LAN controller.
 
-## الطوبولوجي
+![Topology](Screen%20Project/Screenshot%202026-12-12%20053208.png)
 
-![Topology](topology.png)
+## Design
 
-## المكونات
-
-| الجهاز | العدد | الدور |
-| --- | --- | --- |
-| Router | 3 | راوتر مركزي بين المبنيين + راوتر لكل مبني |
-| Core Switch (CS1 / CS2) | 2 | قلب الشبكة، وربط الأقسام ببعضها مع تكرار (Redundancy) |
-| Multilayer Switch | 2 | توجيه بين الـ VLANs داخل كل مبني |
-| Access Switch | 6 | توصيل أجهزة الأقسام |
-| Wireless LAN Controller | 1 | إدارة نقاط الوصول مركزياً |
-| Light Weight Access Point | 2 | تغطية لاسلكية لكل مبني |
-| DHCP Server | 1 | توزيع عناوين IP على كل الأجهزة |
-| Server | 1 | خدمات الشبكة |
-
-## الأقسام
-
-| القسم | الأجهزة |
+| Layer | Devices |
 | --- | --- |
-| الموارد البشرية (HR) | PC0, PC1, PC4, PC5 |
-| تقنية المعلومات (IT) | Laptop1, Printer1, Laptop3, Printer3 |
-| الحسابات (Accounts) | PC2, PC3, Laptop2, Printer2 |
-| شئون الطلاب (Student-Affairs) | Laptop0, Printer0, PC7, PC8 |
+| Edge | 1 router (Cisco 2911), dual-homed to both cores |
+| Core | CS1, CS2 (Layer 3 switches) |
+| Distribution | DS1, DS2 (Layer 3 switches, HSRP) |
+| Access | AS1 to AS4 |
+| Wireless | 1 WLC and 2 lightweight APs |
+| Servers | DHCP/DNS server (10.10.40.10) and an "internet" web server (8.8.8.8) |
 
-## اللي التصميم بيعمله
+## VLANs
 
-- كل قسم في شبكة فرعية (VLAN) منفصلة عن التانية.
-- توجيه بين الأقسام (Inter-VLAN Routing) على الـ Multilayer Switches.
-- ربط المبنيين براوتر مركزي، وكل مبني له راوتر خاص.
-- Core Switch اتنين بدل واحد، عشان لو واحد وقع الشبكة تفضل شغالة.
-- Wireless LAN Controller بيدير نقاط الوصول، وشبكة لاسلكية موحدة لكل الحرم.
-- DHCP Server مركزي بيوزع العناوين، فمفيش تعارض في الـ IPs.
+| VLAN | Name | Subnet | Gateway (HSRP) | Active |
+| --- | --- | --- | --- | --- |
+| 10 | HR | 10.10.10.0/24 | 10.10.10.1 | DS1 |
+| 20 | Accounts | 10.10.20.0/24 | 10.10.20.1 | DS2 |
+| 30 | Student Affairs | 10.10.30.0/24 | 10.10.30.1 | DS1 |
+| 40 | Data | 10.10.40.0/24 | 10.10.40.1 | DS2 |
+| 50 | Wireless | 10.10.50.0/24 | 10.10.50.1 | DS2 |
+| 60 | IT | 10.10.60.0/24 | 10.10.60.1 | DS1 |
+| 100 | Management | 10.10.100.0/24 | 10.10.100.1 | DS1 |
 
-## خطة العنونة
+## Features
 
-> عدّل الأرقام دي على اللي في مشروعك قبل ما ترفع.
+- **HSRP v2** with preempt and split Active roles between DS1 and DS2, so load is shared and either switch can take over.
+- **OSPF Area 0** over routed point-to-point /30 links, with loopback router IDs and equal-cost paths.
+- **Default route** originated by the edge router (`default-information originate`).
+- **Central DHCP** with relay (`ip helper-address`) on every VLAN.
+- **Inter-VLAN ACLs**: HR, Accounts, Student Affairs and Wireless are isolated from each other. IT can reach every VLAN.
+- **NAT/PAT overload** on the edge router.
+- **Wireless**: WLC with 2 lightweight APs, WPA2-PSK SSID on VLAN 50.
+- **802.1Q trunks** with native VLAN 100.
 
-| القسم | VLAN | الشبكة | البوابة |
-| --- | --- | --- | --- |
-| HR | 10 | 192.168.10.0/24 | 192.168.10.1 |
-| IT | 20 | 192.168.20.0/24 | 192.168.20.1 |
-| Accounts | 30 | 192.168.30.0/24 | 192.168.30.1 |
-| Student-Affairs | 40 | 192.168.40.0/24 | 192.168.40.1 |
-| Servers | 50 | 192.168.50.0/24 | 192.168.50.1 |
+## Verification
 
-## طريقة التشغيل
+**HSRP split roles**
 
-1. نزّل Cisco Packet Tracer (نسخة 8 أو أحدث).
-2. افتح الملف `Campus_Network_Project.pkt`.
-3. استنى لحد ما لمبات الوصلات تبقى خضراء.
-4. جرّب `ping` من جهاز في قسم لجهاز في قسم تاني، ومن جهاز لاسلكي لجهاز سلكي.
+![DS1 standby](Screen%20Project/Screenshot%202026-12-02%20141140.png)
+![DS2 standby](Screen%20Project/Screenshot%202026-12-02%20141242.png)
 
-## الملفات
+**OSPF neighbors (CS1)**
 
-- `Campus_Network_Project.pkt` — ملف المشروع الكامل.
+![OSPF neighbors](Screen%20Project/Screenshot%202026-12-02%20141350.png)
 
-## ملاحظات
+**NAT translations**
 
-- المشروع اتعمل على Cisco Packet Tracer، ومحتاج البرنامج عشان يفتح.
-- الصور والإعدادات التفصيلية موجودة في الملف نفسه.
+![NAT](Screen%20Project/Screenshot%202026-12-02%20141715.png)
+
+**ACLs (DS1)**
+
+![ACLs](Screen%20Project/Screenshot%202026-12-02%20141837.png)
+
+## Files
+
+- `Campus_Network_Project.pkt`: the Packet Tracer project (open with Packet Tracer 9.0.1 or later).
+- `Screen Project/`: screenshots of the topology and verification outputs.
+- `CS1.txt`, `CS2.txt`: core switch configurations.
+- `DS1.txt`, `DS2.txt`: distribution switch configurations (HSRP, SVIs, ACLs, DHCP relay).
+- `AS1.txt` to `AS4.txt`: access switch configurations.
+- `CAMP_Router.txt`: edge router configuration (OSPF default route, NAT).
+
+## Author
+
+Omar Abd-Elmonaem, junior network engineer.
