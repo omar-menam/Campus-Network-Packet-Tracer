@@ -1,0 +1,112 @@
+Current configuration : 1523 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname CAMP_Router
+!
+!
+!
+enable 
+!
+!
+!
+!
+!
+!
+ip cef
+no ipv6 cef
+!
+!
+!
+username 
+!
+!
+license udi pid CISCO2911/K9 sn FTX1524KA7I-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip ssh version 2
+ip domain-name campus.local
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface Loopback0
+ ip address 5.5.5.5 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description to-CS1
+ ip address 10.0.0.22 255.255.255.252
+ ip nat inside
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ description to-CS2
+ ip address 10.0.0.26 255.255.255.252
+ ip nat inside
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/2
+ description to-Internet
+ ip address 8.8.8.1 255.255.255.0
+ ip nat outside
+ duplex auto
+ speed auto
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router ospf 1
+ router-id 5.5.5.5
+ log-adjacency-changes
+ network 10.0.0.0 0.0.0.255 area 0
+ default-information originate
+!
+ip nat inside source list 1 interface GigabitEthernet0/2 overload
+ip classless
+ip route 0.0.0.0 0.0.0.0 GigabitEthernet0/2 
+!
+ip flow-export version 9
+!
+!
+access-list 1 permit 10.10.0.0 0.0.255.255
+!
+!
+!
+!
+!
+line con 0
+ logging synchronous
+ login
+!
+line aux 0
+!
+line vty 0 4
+ login local
+ transport input ssh
+line vty 5 15
+ login local
+ transport input ssh
+!
+!
+!
+end
